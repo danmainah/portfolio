@@ -57,12 +57,18 @@
       ctx.stroke();
       if (p >= 1) shooting = null;
     }
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
+
+  let rafId = null;
+  const startStars = () => { if (!reduceMotion && rafId === null) rafId = requestAnimationFrame(frame); };
+  const stopStars = () => { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } };
 
   resizeStars();
   if (reduceMotion) drawStars();
-  else requestAnimationFrame(frame);
+  else startStars();
+  // Don't burn frames while the tab is in the background.
+  document.addEventListener('visibilitychange', () => { document.hidden ? stopStars() : startStars(); });
   let resizeTimer;
   addEventListener('resize', () => {
     clearTimeout(resizeTimer);
@@ -95,27 +101,14 @@
     if (section) spy.observe(section);
   });
 
-  /* ---------- Rotating role ---------- */
-  const roleEl = document.getElementById('role');
-  const roles = ['systems architect', 'solution builder', 'full-stack engineer', 'mobile engineer', 'microservices designer', 'AI integrator'];
-  if (!reduceMotion) {
-    let r = 0, i = roles[0].length, deleting = true;
-    setTimeout(function tick() {
-      i += deleting ? -1 : 1;
-      roleEl.textContent = roles[r].slice(0, i);
-      let delay = deleting ? 35 : 75;
-      if (deleting && i === 0) { deleting = false; r = (r + 1) % roles.length; }
-      else if (!deleting && i === roles[r].length) { deleting = true; delay = 2000; }
-      setTimeout(tick, delay);
-    }, 2200);
-  }
-
   /* ---------- Kenya local time ---------- */
   const clock = document.getElementById('clock');
-  const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-  const tickClock = () => { clock.textContent = `EAT ${timeFmt.format(new Date()).toLowerCase()}`; };
-  tickClock();
-  setInterval(tickClock, 1000);
+  if (clock) {
+    const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    const tickClock = () => { clock.textContent = `EAT ${timeFmt.format(new Date()).toLowerCase()}`; };
+    tickClock();
+    setInterval(tickClock, 1000);
+  }
 
   /* ---------- Scroll reveal ---------- */
   const revealer = new IntersectionObserver((entries) => {
